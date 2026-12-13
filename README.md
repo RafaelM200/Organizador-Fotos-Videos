@@ -1,5 +1,7 @@
 # Organizador de Imagens e Vídeos
 
+![Janela do programa](captura.png)
+
 Programa para Windows que organiza fotografias, vídeos e ficheiros `.THM` de uma pasta por **ano** e **mês**, usando a data real em que foram capturados.
 
 Funciona no Windows 10 e 11 com o Windows PowerShell 5.1, que já vem incluído. Não é preciso instalar nada.
