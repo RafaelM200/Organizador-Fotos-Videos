@@ -1,0 +1,137 @@
+﻿ORGANIZADOR DE IMAGENS E VÍDEOS  -  versão 3.0
+==============================================
+
+Organiza fotografias, vídeos e ficheiros .THM de uma pasta por ANO e MÊS,
+usando a data real em que foram capturados. Funciona no Windows 10 e 11
+(Windows PowerShell 5.1, já incluído no Windows). Não é preciso instalar nada.
+
+
+1. COMO UTILIZAR
+----------------
+1) Extrai TODO o conteúdo do ZIP para uma pasta (por exemplo C:\Organizador).
+   Não executes o .bat de dentro do ZIP.
+2) (Recomendado) Coloca o ExifTool junto ao programa - ver ponto 2.
+3) Faz duplo clique em  organizar_fotos.bat
+4) Clica em "Escolher pasta..." e seleciona a pasta principal
+   (exemplo: D:\Imagens e Videos). Não escolhas a raiz do disco (D:\).
+5) Primeiro executa com "Modo de simulação" ligado e lê o registo.
+   Nada é alterado nesse modo.
+6) Quando estiver tudo certo, desliga a simulação e clica em
+   "Iniciar organização".
+
+Se o Windows mostrar um aviso de segurança ao extrair o ZIP, clica com o botão
+direito no ZIP -> Propriedades -> "Desbloquear" antes de extrair.
+
+
+2. EXIFTOOL (para ler a data real dos metadados)
+-------------------------------------------------
+1) Vai a https://exiftool.org e descarrega a versão "Windows Executable".
+2) Extrai o ZIP. Vais obter  exiftool(-k).exe  e uma pasta  exiftool_files.
+3) Muda o nome de  exiftool(-k).exe  para  exiftool.exe
+4) Coloca  exiftool.exe  E a pasta  exiftool_files  na MESMA pasta do
+   organizar_fotos.ps1  (ou numa subpasta chamada "exiftool").
+
+A janela indica se o ExifTool foi encontrado. Sem ele, o programa só usa as
+datas válidas que existam nos nomes dos ficheiros (os outros ficam no sítio).
+
+
+3. COMO O PROGRAMA DECIDE A DATA
+--------------------------------
+  1.º  Data de captura nos metadados:
+         fotos  - DateTimeOriginal, CreationDate, DateCreated, CreateDate
+         vídeos - CreationDate, CreateDate, MediaCreateDate, TrackCreateDate
+       (as datas QuickTime dos vídeos são guardadas em UTC; o ExifTool
+        converte-as para a hora do teu computador antes de se escolher o dia)
+  2.º  Data válida no nome do ficheiro:
+         20241101 | 2024-11-01 | 2024_11_01 | 2024.11.01
+         01-11-2024 | 01_11_2024 | 01.11.2024 | 01-11-2024 (20) ...
+         também 20241101_123456 (data + hora) e 1-1-1999
+  3.º  Nenhuma data válida  ->  o ficheiro fica onde está e não é renomeado.
+       Aparece no registo e no relatório como "sem data válida".
+
+A data de modificação do ficheiro NUNCA é usada.
+
+Uma data só é aceite se for real: ano entre 1970 e o ano seguinte ao atual,
+mês 1-12, dia válido para o mês (29-02 só em anos bissextos), sem zeros
+(0000, 00000000), sem 01-01-1970 (zero do Unix) e sem datas futuras.
+
+
+4. ESTRUTURA E NOMES
+--------------------
+Pasta escolhida\
+   2024\
+      01 - Janeiro\   02 - Fevereiro\   03 - Março\   ...   12 - Dezembro\
+         20241101.jpg   20241101 (1).jpg   20241101 (2).mp4 ...
+
+ - Pastas de meses SEMPRE no formato  MM - NomeDoMês  (primeira letra maiúscula).
+ - Ficheiros renomeados para AAAAMMDD.extensão (extensão em minúsculas).
+   Repetições: AAAAMMDD (1).ext, AAAAMMDD (2).ext ... Nada é substituído.
+ - Um ficheiro .THM segue o seu vídeo e fica com o MESMO nome base
+   (20241101 (1).mp4 + 20241101 (1).thm). Se o vídeo não tem data, o THM fica
+   com ele. Se só o THM tiver data nos metadados, usa-se essa para os dois.
+
+
+5. PASTAS ANTIGAS DE MESES
+--------------------------
+Dentro de pastas de ano já existentes, o programa reconhece pastas como
+"06", "6", "06 - junho", "06_Junho" e corrige-as para "06 - Junho":
+ - se a pasta correta não existe, a antiga é simplesmente renomeada;
+ - se já existe, o conteúdo da antiga é integrado na correta, sem substituir:
+   nomes repetidos recebem " (1)", " (2)"; ficheiros exatamente iguais
+   (SHA-256) vão para Duplicados_Exatos;
+ - a pasta antiga só é removida se ficar vazia.
+Pastas com outros nomes (ex.: "06 - Festa") não são tocadas.
+
+
+6. DUPLICADOS
+-------------
+Duplicados exatos são identificados por SHA-256 (só se calcula quando existem
+ficheiros com o mesmo tamanho). A cópia duplicada é MOVIDA para
+Duplicados_Exatos (mantém o nome original, com " (n)" se necessário) e o
+original fica na organização normal. Nada é apagado.
+
+
+7. LIMITES DE TRABALHO E SEGURANÇA
+----------------------------------
+ - Só trabalha dentro da pasta escolhida e respetivas subpastas; antes de cada
+   operação confirma que origem e destino estão dentro dela.
+ - Pastas de ano válidas (1970 - ano seguinte ao atual) diretamente dentro da
+   pasta escolhida são consideradas já organizadas: os ficheiros não são
+   reprocessados (apenas se corrigem os nomes das pastas de meses), a não ser
+   que ligues a opção do ponto 7.1.
+ - Duplicados_Exatos é ignorada nas execuções seguintes.
+ - Uma pasta como "0000" NÃO é tratada como ano: o programa avisa e reavalia os
+   ficheiros lá dentro (os que não tiverem data válida ficam onde estão).
+ - Ficheiros são movidos com uma operação que recusa substituir o destino.
+ - Erros num ficheiro são registados e o trabalho continua nos restantes.
+ - Podes executar várias vezes: ficheiros já organizados não são mexidos e
+   não se criam pastas duplicadas.
+ - A opção "Remover pastas vazias" só apaga pastas SEM ficheiros dentro.
+
+
+7.1 REAVALIAR TAMBÉM AS PASTAS DE ANO (opção, desligada por omissão)
+---------------------------------------------------------------------
+Com esta opção ligada, os ficheiros que já estão dentro de pastas de ano
+são lidos de novo (metadados e nome) e:
+ - os que já estão no ano e mês certos NÃO são alterados nem renomeados;
+ - os que estão no ano/mês errado são movidos e renomeados (AAAAMMDD.ext);
+ - os que não têm data válida ficam onde estão e aparecem no relatório;
+ - cópias exatas (SHA-256) vão para Duplicados_Exatos, mantendo-se o ficheiro
+   que já está no sítio certo (e, em caso de empate, o de nome sem " (n)").
+Usa primeiro o Modo de simulação e confere o registo.
+
+
+8. RELATÓRIOS
+-------------
+No fim é guardado um relatório completo (todas as operações, erros, ficheiros
+sem data válida) na pasta  Relatorios  junto ao programa.
+
+
+9. RESOLUÇÃO DE PROBLEMAS
+-------------------------
+ - "ExifTool não encontrado": ver ponto 2 (nome exiftool.exe e pasta
+   exiftool_files ao lado).
+ - Muitos ficheiros "sem data válida": confirma que o ExifTool está ativo; fotos
+   enviadas por apps de mensagens costumam não ter metadados nem data no nome.
+ - Disco muito lento: o cálculo SHA-256 só ocorre quando há tamanhos iguais;
+   usa o botão Cancelar para parar com segurança a qualquer momento.
